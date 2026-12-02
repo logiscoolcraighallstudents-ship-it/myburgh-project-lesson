@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peashooter Clone Defense — Logiscool Scoolcode Game Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --plum-bar: #6d1f68;
+      --plum-pill: #53144f;
+      --mint-bg: #eefcf6;
+      --cyan-accent: #00c4cc;
+      --sunny-yellow: #ffd13b;
+      --ink-dark: #141b33;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink-dark);
+      background-color: var(--mint-bg);
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(109, 31, 104, 0.12) 0%, transparent 42%),
+        radial-gradient(circle at 90% 14%, rgba(0, 196, 204, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(255, 209, 59, 0.2) 0%, transparent 50%);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .pop-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .pop-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+    .pop-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Textured lawn matching the Scoolcode stage */
+    .scoolcode-lawn {
+      background-color: #679c43;
+      background-image:
+        radial-gradient(circle at 22% 28%, rgba(132, 184, 79, 0.45) 0%, transparent 38%),
+        radial-gradient(circle at 74% 66%, rgba(76, 128, 44, 0.48) 0%, transparent 42%),
+        radial-gradient(circle at 55% 20%, rgba(154, 204, 92, 0.28) 0%, transparent 32%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 2px,
+          transparent 2px,
+          transparent 48px
+        );
+    }
+
+    .scoolcode-top-bar {
+      background-color: var(--plum-bar);
+    }
+
+    .scoolcode-pill {
+      background-color: var(--plum-pill);
+    }
+
+    .scoolcode-icon-btn {
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .scoolcode-icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.16);
+      transform: scale(1.06);
+    }
+    .scoolcode-icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .clone-draggable {
+      touch-action: none;
+      cursor: grab;
+    }
+    .clone-draggable:active {
+      cursor: grabbing;
+    }
+
+    .ghost-drag-preview {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.08);
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+    }
+
+    @keyframes popSun {
+      0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      50% { transform: translate(-50%, -50%) scale(1.08) rotate(8deg); }
+    }
+    .sun-orb {
+      animation: popSun 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <nav class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-purple-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6d1f68] via-[#8b2884] to-[#00c4cc] flex items-center justify-center text-white font-display font-bold text-lg shadow-[0_3px_0_#441141]">
+          🌱
+        </div>
+        <div class="leading-tight">
+          <div class="font-display text-lg sm:text-xl font-bold text-[#141b33]">
+            Peashooter <span class="text-[#6d1f68]">Clone</span> Defense
+          </div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">
+            Logiscool Scoolcode Showcase
+          </div>
+        </div>
+      </a>
+
+      <div class="hidden md:flex items-center gap-6 text-sm font-bold text-slate-700">
+        <a href="#stage-preview" class="hover:text-[#6d1f68] transition">Live Stage Demo</a>
+        <a href="#mechanics" class="hover:text-[#6d1f68] transition">How It Works</a>
+        <a href="#how-to-play" class="hover:text-[#6d1f68] transition">How to Play</a>
+      </div>
+
+      <a
+        href="https://scoolcode.com/ide/6afdb4ff1036c6e4ac72e3a3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6afdb4ff1036c6e4ac72e3a3"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="pop-btn bg-gradient-to-r from-[#ffd13b] to-[#ffb703] text-[#141b33] font-display font-bold text-xs sm:text-sm px-4 py-2.5 rounded-2xl border-2 border-amber-500/50 shadow-[0_4px_0_#d97706] flex items-center gap-1.5 shrink-0"
+      >
+        <span>🚀</span>
+        <span>Play on Scoolcode IDE</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-8 pb-6 sm:pt-12 sm:pb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-7 flex flex-col items-start gap-4">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#6d1f68]/10 border border-[#6d1f68]/25 text-[#6d1f68] text-xs font-extrabold uppercase tracking-wider">
+          <span>🎮</span>
+          <span>Logiscool Scoolcode Project • Classic Plants vs. Zombies</span>
+        </div>
+
+        <h1 class="font-display text-3xl sm:text-5xl lg:text-[3.35rem] font-bold leading-[1.08] text-[#141b33]">
+          Defend the Lawn with <span class="text-[#6d1f68]">Sunflowers</span>, <span class="text-emerald-700">Peashooters</span> & <span class="text-amber-700 bg-amber-200/80 px-2.5 py-0.5 rounded-2xl inline-block">Lawn Mowers</span>!
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-700 font-medium leading-relaxed max-w-2xl">
+          Play classic <strong>Plants vs. Zombies</strong> right inside the stage! Collect falling and Sunflower <strong>Sun</strong>, plant seed packets with recharge timers, freeze zombies with Snow Peas, blow up crowds with Cherry Bombs, and rely on your 5 Lawn Mowers as a final line of defense—plus launch your original Scoolcode project anytime.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href="https://scoolcode.com/ide/6afdb4ff1036c6e4ac72e3a3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6afdb4ff1036c6e4ac72e3a3"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pop-btn bg-gradient-to-r from-[#6d1f68] via-[#86267f] to-[#00a8b5] text-white font-display font-bold text-base sm:text-lg px-6 py-3.5 rounded-2xl shadow-[0_5px_0_#3b0e38] flex items-center gap-2.5"
+          >
+            <span>▶</span>
+            <span>Play on Scoolcode IDE</span>
+            <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full font-sans font-extrabold">External IDE ↗</span>
+          </a>
+
+          <a
+            href="#stage-preview"
+            class="pop-btn bg-white hover:bg-emerald-50 text-[#141b33] font-display font-bold text-sm sm:text-base px-5 py-3.5 rounded-2xl border-2 border-emerald-300 shadow-[0_4px_0_#6ee7b7] flex items-center gap-2"
+          >
+            <span>🌱</span>
+            <span>Try Interactive Stage Preview</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Highlight Summary Card -->
+      <div class="lg:col-span-5">
+        <div class="float-slow bg-white rounded-3xl p-5 sm:p-6 border-2 border-purple-200 shadow-[0_12px_30px_rgba(109,31,104,0.12)] flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-purple-700 bg-purple-100 px-3 py-1 rounded-full">
+              Game Snapshot Highlights
+            </span>
+            <span class="text-xs font-extrabold text-amber-900 bg-amber-200 px-3 py-1 rounded-full">
+              ⏱ 55s Timer
+            </span>
+          </div>
+
+          <ul class="space-y-3 text-sm font-semibold text-slate-700">
+            <li class="flex items-start gap-3 bg-amber-50/90 p-3 rounded-2xl border border-amber-200/80">
+              <span class="text-xl shrink-0">☀️</span>
+              <div>
+                <div class="font-display font-bold text-[#141b33]">Sun Economy & Seed Cooldowns</div>
+                <div class="text-xs text-slate-600">Tap falling & Sunflower sun orbs for +25 Sun, then plant across a 5×9 yard grid with realistic seed recharge.</div>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 bg-emerald-50/90 p-3 rounded-2xl border border-emerald-200/80">
+              <span class="text-xl shrink-0">🌱</span>
+              <div>
+                <div class="font-display font-bold text-[#141b33]">5 Classic Plants + Shovel</div>
+                <div class="text-xs text-slate-600">Sunflower, Peashooter, Wall-nut, Snow Pea, and Cherry Bomb—plus a Shovel to dig up tiles.</div>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 bg-purple-50/90 p-3 rounded-2xl border border-purple-200/80">
+              <span class="text-xl shrink-0">🚜</span>
+              <div>
+                <div class="font-display font-bold text-[#141b33]">Zombies & Lawn Mowers</div>
+                <div class="text-xs text-slate-600">Face Basic, Conehead, Buckethead, and Flag Zombies across 5 rows backed by Lawn Mowers.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Stage Preview Section -->
+  <section id="stage-preview" class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8">
+    <div class="bg-white/95 rounded-3xl p-4 sm:p-6 border-2 border-purple-200 shadow-[0_14px_35px_rgba(20,27,51,0.1)]">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#6d1f68]">Playable Yard Defense</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#141b33]">
+            Plants vs. Zombies — Scoolcode Stage Edition
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">
+            Click or drag a seed packet onto the 5×9 lawn (or drag from the left lane), collect <strong>Sun</strong> orbs, and survive the waves!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="demoStatusBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-300">
+            ☀️ Sun: <span id="sunCounterText">100</span> • Wave <span id="waveCounterText">1/4</span>
+          </span>
+          <button id="demoResetBtn" type="button" class="pop-btn bg-[#6d1f68] hover:bg-[#571753] text-white font-display font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-[0_3px_0_#3b0e38]">
+            ↻ Reset Yard
+          </button>
+        </div>
+      </div>
+
+      <!-- Scoolcode Window Frame -->
+      <div class="rounded-2xl overflow-hidden border-2 border-[#53144f] shadow-xl bg-[#679c43]">
+        <!-- Top Plum Scoolcode Control Bar -->
+        <div class="scoolcode-top-bar px-3 py-2 flex items-center justify-between gap-2 text-white">
+          <!-- Left Controls: Layout, Target, Pause + Snail/Rabbit Speed Slider -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="scLayoutBtn" type="button" title="Toggle Stage Layout" class="scoolcode-icon-btn scoolcode-pill w-8 h-8 rounded-full flex items-center justify-center text-sm border border-white/15">
+              ✥
+            </button>
+            <button id="scTargetBtn" type="button" title="Highlight Zombie Lanes" class="scoolcode-icon-btn scoolcode-pill w-8 h-8 rounded-full flex items-center justify-center text-sm border border-white/15">
+              ◎
+            </button>
+
+            <!-- Speed Pill (Pause + Snail to Rabbit slider) -->
+            <div class="scoolcode-pill px-2.5 py-1 rounded-full flex items-center gap-2 border border-white/15">
+              <button id="scPauseBtn" type="button" title="Pause / Resume Stage" class="scoolcode-icon-btn w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">
+                <span id="scPauseGlyph">❚❚</span>
+              </button>
+              <button id="scSnailBtn" type="button" title="Snail Speed (0.5x)" class="scoolcode-icon-btn px-1 rounded text-xs" aria-label="Snail speed">🐌</button>
+              <input id="scSpeedSlider" type="range" min="0.5" max="2" step="0.25" value="1" aria-label="Stage speed" class="w-16 sm:w-24 accent-[#ffd13b] cursor-pointer h-1.5" />
+              <button id="scRabbitBtn" type="button" title="Rabbit Speed (2x)" class="scoolcode-icon-btn px-1 rounded text-sm" aria-label="Rabbit speed">🐇</button>
+            </div>
+          </div>
+
+          <!-- Right Controls: Mute, Snapshot, Restart, Stop, Close -->
+          <div class="flex items-center gap-1.5">
+            <button id="scMuteBtn" type="button" title="Mute / Unmute Sound Effects" aria-label="Mute or unmute sound" class="scoolcode-icon-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">
+              <span id="scMuteGlyph">🔊</span>
+            </button>
+            <button id="scSnapBtn" type="button" title="Take Stage Snapshot Note" class="scoolcode-icon-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">
+              📷
+            </button>
+            <button id="scRestartBtn" type="button" title="Restart Stage" class="scoolcode-icon-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">
+              ↻
+            </button>
+            <button id="scStopBtn" type="button" title="Stop Stage" class="scoolcode-icon-btn w-8 h-8 rounded-full flex items-center justify-center text-sm">
+              ⏹
+            </button>
+            <button id="scCloseBtn" type="button" title="Reset View" class="scoolcode-icon-btn w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage Canvas Container -->
+        <div id="stageViewport" class="scoolcode-lawn relative w-full h-[380px] sm:h-[450px] overflow-hidden">
+          <!-- Left-side Vertical Grey Sidebar Lane -->
+          <div id="leftSidebar" class="absolute top-0 bottom-0 left-0 w-16 sm:w-24 bg-[#c5c7c9] border-r-2 border-black/15 z-10 flex flex-col justify-between p-1.5 sm:p-2">
+            <!-- Top-left Tan/Beige "time: 55" Box -->
+            <div class="bg-[#cbb08a] border border-[#9e825c] rounded-sm px-2 py-1 shadow-sm self-start">
+              <span id="stageTimerText" class="font-sans font-bold text-xs sm:text-sm text-black tracking-tight">
+                time: 55
+              </span>
+            </div>
+
+            <!-- Compact Sun Readout Inside Sidebar -->
+            <div class="bg-amber-200/95 border border-amber-500/60 rounded-lg px-1.5 py-1 text-center shadow-sm">
+              <div class="text-[9px] font-extrabold uppercase text-amber-950 leading-none">☀️ SUN</div>
+              <div id="sidebarSunText" class="font-display font-bold text-sm text-amber-950 leading-tight">100</div>
+            </div>
+
+            <!-- Draggable Source Peashooter Sprite at Bottom of Left Grey Lane -->
+            <div
+              id="lanePeashooterDrag"
+              role="button"
+              tabindex="0"
+              aria-label="Select or drag Peashooter onto the lawn"
+              title="Click to select Peashooter or drag onto the lawn!"
+              class="clone-draggable self-center mb-1 relative group focus:outline-none focus:ring-2 focus:ring-[#6d1f68] rounded-xl p-0.5"
+            >
+              <svg class="w-12 h-14 sm:w-16 sm:h-20 drop-shadow-[0_4px_4px_rgba(0,0,0,0.35)]" viewBox="0 0 80 96" fill="none">
+                <!-- Ground shadow -->
+                <ellipse cx="42" cy="89" rx="22" ry="5" fill="rgba(0,0,0,0.28)" />
+                <!-- Leaves -->
+                <path d="M40 76C25 72 16 78 14 85C24 86 33 83 40 78Z" fill="#4aa827" stroke="#22540d" stroke-width="2.5" />
+                <path d="M42 76C56 72 66 78 68 85C58 86 49 83 42 78Z" fill="#67c938" stroke="#22540d" stroke-width="2.5" />
+                <!-- Stem -->
+                <path d="M37 52C36 62 36 70 38 78L45 78C44 69 44 61 45 52Z" fill="#58b82e" stroke="#22540d" stroke-width="2.5" />
+                <!-- Peashooter Head -->
+                <circle cx="38" cy="36" r="21" fill="#74d63e" stroke="#22540d" stroke-width="2.8" />
+                <circle cx="32" cy="27" r="7" fill="#9be868" opacity="0.7" />
+                <!-- Snout / Mouth -->
+                <path d="M54 27L71 25C74 25 75 43 71 44L54 42Z" fill="#67c938" stroke="#22540d" stroke-width="2.8" stroke-linejoin="round" />
+                <ellipse cx="71" cy="34.5" rx="3.5" ry="9" fill="#1e460b" stroke="#22540d" stroke-width="2" />
+                <!-- Eye -->
+                <ellipse cx="46" cy="28" rx="5.5" ry="7.5" fill="#ffffff" stroke="#22540d" stroke-width="2" />
+                <circle cx="48" cy="28" r="2.6" fill="#111827" />
+                <!-- Leaf tuft on top -->
+                <path d="M35 16C30 7 21 8 19 13C25 16 30 17 35 17Z" fill="#58b82e" stroke="#22540d" stroke-width="2" />
+              </svg>
+              <span class="hidden sm:block text-[9px] font-extrabold text-center bg-[#6d1f68] text-white rounded px-1 py-0.2 -mt-1 shadow">
+                PEASHOOTER
+              </span>
+            </div>
+          </div>
+
+          <!-- 5x9 Lawn Grid Overlay for Crisp Tile Snapping & Hover Preview -->
+          <div id="lawnGridOverlay" class="absolute top-0 bottom-0 right-0 z-[5] pointer-events-none grid grid-cols-9 grid-rows-5" style="left: 4rem;">
+          </div>
+
+          <!-- Drop Slot Indicator Highlight While Dragging -->
+          <div id="dropTargetHighlight" class="hidden absolute w-12 h-14 rounded-xl border-2 border-dashed border-[#ffd13b] bg-[#ffd13b]/25 z-10 pointer-events-none transform -translate-x-1/2 -translate-y-1/2"></div>
+
+          <!-- Dynamic Lawn Mowers, Plants, Peas, Zombies & Sun Orbs Layer -->
+          <div id="entitiesLayer" class="absolute inset-0 z-10 pointer-events-none"></div>
+
+          <!-- Optional Subtle Lane Guide Overlay when Target button is toggled -->
+          <div id="laneGuidesOverlay" class="hidden absolute top-0 bottom-0 right-0 z-0 pointer-events-none" style="left: 4rem;">
+            <div class="h-1/5 border-b border-dashed border-white/25"></div>
+            <div class="h-1/5 border-b border-dashed border-white/25"></div>
+            <div class="h-1/5 border-b border-dashed border-white/25"></div>
+            <div class="h-1/5 border-b border-dashed border-white/25"></div>
+            <div class="h-1/5"></div>
+          </div>
+
+          <!-- Win / Lose Game Over Overlay Inside Stage -->
+          <div id="stageOutcomeOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center border-2 border-purple-300 shadow-2xl">
+              <div id="outcomeEmoji" class="text-4xl mb-2">🏆</div>
+              <h3 id="outcomeTitle" class="font-display text-2xl font-bold text-[#141b33] mb-1">Lawn Defended!</h3>
+              <p id="outcomeDesc" class="text-xs sm:text-sm text-slate-600 font-medium mb-4">
+                Your plants and lawn mowers stopped the zombie horde!
+              </p>
+              <div class="flex items-center justify-center gap-2.5 text-xs font-extrabold text-slate-700 bg-slate-100 rounded-2xl p-2.5 mb-4">
+                <span>🌱 Planted: <strong id="outcomeClones">0</strong></span>
+                <span>•</span>
+                <span>🧟 Defeated: <strong id="outcomeDefeated">0</strong></span>
+              </div>
+              <button id="outcomeReplayBtn" type="button" class="pop-btn w-full bg-gradient-to-r from-[#6d1f68] to-[#00a8b5] text-white font-display font-bold text-base py-3 rounded-2xl shadow-[0_4px_0_#3b0e38]">
+                ↻ Play Again
+              </button>
+            </div>
+          </div>
+
+          <!-- Toast / Stage Feedback Pill -->
+          <div id="stageFeedback" class="hidden absolute bottom-3 right-3 z-20 bg-[#141b33]/90 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-white/20 shadow-lg">
+            Stage ready!
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Drag Ghost Element -->
+      <div id="dragGhost" class="ghost-drag-preview hidden">
+        <div class="w-12 h-14 rounded-full bg-emerald-400/50 border-2 border-[#ffd13b] flex items-center justify-center">
+          <span id="dragGhostIcon" class="text-3xl">🌱</span>
+        </div>
+      </div>
+
+      <!-- Classic PvZ Seed Bank & Shovel Dock Below Stage -->
+      <div class="mt-4 bg-gradient-to-r from-amber-50 via-emerald-50 to-purple-50 border-2 border-emerald-300 rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="bg-amber-300 border-2 border-amber-500 rounded-xl px-3 py-1.5 font-display font-bold text-sm sm:text-base text-amber-950 shadow-[0_3px_0_#b45309]">
+              ☀️ Sun: <span id="dockSunText">100</span>
+            </div>
+            <span class="text-xs sm:text-sm font-bold text-slate-700">
+              Select or drag a seed onto a tile (or pick <strong class="text-rose-700">Shovel</strong> to dig up a plant).
+            </span>
+          </div>
+
+          <a
+            href="https://scoolcode.com/ide/6afdb4ff1036c6e4ac72e3a3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6afdb4ff1036c6e4ac72e3a3"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pop-btn bg-[#ffd13b] hover:bg-[#ffc414] text-[#141b33] font-display font-bold text-xs sm:text-sm px-4 py-2 rounded-2xl border border-amber-500 shadow-[0_3px_0_#b45309]"
+          >
+            Open Original on Scoolcode IDE ↗
+          </a>
+        </div>
+
+        <div id="seedPacketRow" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <!-- Populated dynamically with Sunflower, Peashooter, Wall-nut, Snow Pea, Cherry Bomb, and Shovel -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Game Mechanics Sections -->
+  <section id="mechanics" class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-10">
+    <div class="text-center max-w-2xl mx-auto mb-8">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-[#6d1f68] bg-purple-100 px-3 py-1 rounded-full">
+        Why It's Unique
+      </span>
+      <h2 class="font-display text-2xl sm:text-4xl font-bold text-[#141b33] mt-2">
+        Built Around Fast Clone Action & Scoolcode Logic
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <!-- Mechanic 1: No Sun Collecting -->
+      <article class="bg-white rounded-3xl p-6 border-2 border-emerald-200 shadow-[0_8px_0_rgba(16,185,129,0.14)] flex flex-col gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-center text-2xl">
+          🌱
+        </div>
+        <h3 class="font-display text-xl font-bold text-[#141b33]">
+          No Sun Collecting — Pure Clone-to-Block Action
+        </h3>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed">
+          Instead of waiting around collecting sun tokens, players <strong>drag a clone of a plant</strong> straight onto the lawn to block incoming zombies right where needed. When a zombie gets close, your placed plant clones stand their ground and fire back!
+        </p>
+      </article>
+
+      <!-- Mechanic 2: Beat the Clock (time: 55) -->
+      <article class="bg-white rounded-3xl p-6 border-2 border-amber-200 shadow-[0_8px_0_rgba(245,158,11,0.14)] flex flex-col gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl">
+          ⏱️
+        </div>
+        <h3 class="font-display text-xl font-bold text-[#141b33]">
+          Beat the Clock (<code class="bg-amber-100 text-amber-950 px-1.5 py-0.5 rounded-lg text-sm">time: 55</code>)
+        </h3>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed">
+          Displayed right in the top-left tan timer box, the <strong>55-second countdown</strong> keeps the pressure exciting. Survive and defend the yard against waves of suit-and-red-tie zombies before the clock runs out!
+        </p>
+      </article>
+
+      <!-- Mechanic 3: Built in Logiscool Scoolcode -->
+      <article class="bg-white rounded-3xl p-6 border-2 border-purple-200 shadow-[0_8px_0_rgba(109,31,104,0.14)] flex flex-col gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-purple-100 border border-purple-300 flex items-center justify-center text-2xl">
+          🧩
+        </div>
+        <h3 class="font-display text-xl font-bold text-[#141b33]">
+          Built in Logiscool Scoolcode
+        </h3>
+        <p class="text-sm text-slate-600 font-medium leading-relaxed">
+          Crafted in <strong>Scoolcode</strong> using visual block logic, stage sprites, countdown variables, and real-time clone placement—complete with Scoolcode's plum control bar and speed controls.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- How to Play & Tips Section -->
+  <section id="how-to-play" class="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-2 pb-12">
+    <div class="bg-gradient-to-br from-[#6d1f68] via-[#581854] to-[#1d2d50] text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-white/15">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#ffd13b]">Player Guide</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold mt-1">How to Play & Pro Clone Tips</h2>
+        </div>
+        <a
+          href="https://scoolcode.com/ide/6afdb4ff1036c6e4ac72e3a3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6afdb4ff1036c6e4ac72e3a3"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pop-btn bg-[#ffd13b] text-[#141b33] font-display font-bold text-sm px-5 py-3 rounded-2xl shadow-[0_4px_0_#b45309]"
+        >
+          Play on Scoolcode IDE ↗
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+          <div class="w-7 h-7 rounded-full bg-[#ffd13b] text-[#141b33] font-display font-bold text-sm flex items-center justify-center mb-2.5">1</div>
+          <h3 class="font-display font-bold text-lg mb-1">Grab a Plant Clone</h3>
+          <p class="text-xs sm:text-sm text-purple-100 leading-relaxed">
+            Drag a Peashooter clone onto the green lawn—no sun points required!
+          </p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+          <div class="w-7 h-7 rounded-full bg-[#00c4cc] text-[#141b33] font-display font-bold text-sm flex items-center justify-center mb-2.5">2</div>
+          <h3 class="font-display font-bold text-lg mb-1">Block Ahead of Zombies</h3>
+          <p class="text-xs sm:text-sm text-purple-100 leading-relaxed">
+            Drop clones right in front of advancing suit-and-tie zombies so they stop and get pelted.
+          </p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+          <div class="w-7 h-7 rounded-full bg-emerald-400 text-[#141b33] font-display font-bold text-sm flex items-center justify-center mb-2.5">3</div>
+          <h3 class="font-display font-bold text-lg mb-1">Watch Multiple Lanes</h3>
+          <p class="text-xs sm:text-sm text-purple-100 leading-relaxed">
+            Zombies push in from the upper-mid and lower-right lawn—spread clones across rows!
+          </p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4">
+          <div class="w-7 h-7 rounded-full bg-rose-400 text-[#141b33] font-display font-bold text-sm flex items-center justify-center mb-2.5">4</div>
+          <h3 class="font-display font-bold text-lg mb-1">Survive the 55s Clock</h3>
+          <p class="text-xs sm:text-sm text-purple-100 leading-relaxed">
+            Keep your defense holding strong until <code class="bg-black/30 px-1.5 py-0.5 rounded">time: 55</code> counts down to zero!
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="mt-auto bg-white border-t-2 border-purple-200/80 py-5 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-semibold text-slate-600">
+      <div>
+        Made for a <span class="text-[#6d1f68] font-bold">Logiscool Scoolcode</span> Plants vs. Zombies project.
+      </div>
+      <a
+        href="https://scoolcode.com/ide/6afdb4ff1036c6e4ac72e3a3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6afdb4ff1036c6e4ac72e3a3"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-[#6d1f68] hover:underline font-extrabold"
+      >
+        Launch Project in Scoolcode IDE →
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Full Plants vs. Zombies Yard Defense inside the Scoolcode Stage
+     * Features:
+     * - 5x9 lawn grid with Sun economy (sky sun + Sunflower sun production)
+     * - Seed packets with recharge cooldowns + Shovel to dig up plants
+     * - 5 classic plants: Sunflower, Peashooter, Wall-nut, Snow Pea, Cherry Bomb
+     * - 4 classic zombie types: Basic Walker, Conehead, Buckethead, Flag Zombie
+     * - Per-row Lawn Mowers that launch when a zombie breaches the left edge
+     */
+    (function () {
+      const ROWS = 5;
+      const COLS = 9;
+      const SUN_ORB_VALUE = 25;
+
+      const PLANT_DEFS = {
+        sunflower: {
+          id: 'sunflower',
+          name: 'Sunflower',
+          icon: '🌻',
+          cost: 50,
+          cooldown: 5.5,
+          hp: 100
+        },
+        peashooter: {
+          id: 'peashooter',
+          name: 'Peashooter',
+          icon: '🌱',
+          cost: 100,
+          cooldown: 6.0,
+          hp: 120
+        },
+        wallnut: {
+          id: 'wallnut',
+          name: 'Wall-nut',
+          icon: '🥜',
+          cost: 50,
+          cooldown: 12.0,
+          hp: 460
+        },
+        snowpea: {
+          id: 'snowpea',
+          name: 'Snow Pea',
+          icon: '❄️',
+          cost: 175,
+          cooldown: 7.5,
+          hp: 120
+        },
+        cherrybomb: {
+          id: 'cherrybomb',
+          name: 'Cherry Bomb',
+          icon: '🍒',
+          cost: 150,
+          cooldown: 15.0,
+          hp: 999
+        }
+      };
+
+      const SEED_ORDER = ['sunflower', 'peashooter', 'wallnut', 'snowpea', 'cherrybomb'];
+
+      const ZOMBIE_DEFS = {
+        basic: { type: 'basic', hp: 105, speed: 22, dps: 22, hat: null },
+        conehead: { type: 'conehead', hp: 240, speed: 20, dps: 24, hat: 'cone' },
+        buckethead: { type: 'buckethead', hp: 430, speed: 17, dps: 28, hat: 'bucket' },
+        flag: { type: 'flag', hp: 135, speed: 28, dps: 25, hat: 'flag' }
+      };
+
+      const stageViewport = document.getElementById('stageViewport');
+      const leftSidebar = document.getElementById('leftSidebar');
+      const lawnGridOverlay = document.getElementById('lawnGridOverlay');
+      const entitiesLayer = document.getElementById('entitiesLayer');
+      const stageTimerText = document.getElementById('stageTimerText');
+      const sunCounterText = document.getElementById('sunCounterText');
+      const sidebarSunText = document.getElementById('sidebarSunText');
+      const dockSunText = document.getElementById('dockSunText');
+      const waveCounterText = document.getElementById('waveCounterText');
+      const seedPacketRow = document.getElementById('seedPacketRow');
+      const lanePeashooterDrag = document.getElementById('lanePeashooterDrag');
+      const laneGuidesOverlay = document.getElementById('laneGuidesOverlay');
+      const stageFeedback = document.getElementById('stageFeedback');
+      const dropTargetHighlight = document.getElementById('dropTargetHighlight');
+      const dragGhost = document.getElementById('dragGhost');
+      const dragGhostIcon = document.getElementById('dragGhostIcon');
+      const stageOutcomeOverlay = document.getElementById('stageOutcomeOverlay');
+      const outcomeEmoji = document.getElementById('outcomeEmoji');
+      const outcomeTitle = document.getElementById('outcomeTitle');
+      const outcomeDesc = document.getElementById('outcomeDesc');
+      const outcomeClones = document.getElementById('outcomeClones');
+      const outcomeDefeated = document.getElementById('outcomeDefeated');
+      const outcomeReplayBtn = document.getElementById('outcomeReplayBtn');
+
+      const scPauseBtn = document.getElementById('scPauseBtn');
+      const scPauseGlyph = document.getElementById('scPauseGlyph');
+      const scSpeedSlider = document.getElementById('scSpeedSlider');
+      const scSnailBtn = document.getElementById('scSnailBtn');
+      const scRabbitBtn = document.getElementById('scRabbitBtn');
+      const scMuteBtn = document.getElementById('scMuteBtn');
+      const scMuteGlyph = document.getElementById('scMuteGlyph');
+      const scRestartBtn = document.getElementById('scRestartBtn');
+      const scStopBtn = document.getElementById('scStopBtn');
+      const scCloseBtn = document.getElementById('scCloseBtn');
+      const scTargetBtn = document.getElementById('scTargetBtn');
+      const scLayoutBtn = document.getElementById('scLayoutBtn');
+      const scSnapBtn = document.getElementById('scSnapBtn');
+      const demoResetBtn = document.getElementById('demoResetBtn');
+
+      let timerValue = 55;
+      let timerAccum = 0;
+      let skySunTimer = 4.2;
+      let waveSpawnTimer = 3.5;
+      let sunPoints = 100;
+      let selectedTool = 'peashooter'; // plant id, 'shovel', or null
+      let cooldowns = {
+        sunflower: 0,
+        peashooter: 0,
+        wallnut: 0,
+        snowpea: 0,
+        cherrybomb: 0
+      };
+
+      let totalPlantsPlaced = 0;
+      let zombiesDefeated = 0;
+      let outcomeReached = false;
+      let paused = false;
+      let stopped = false;
+      let speedMult = 1;
+      let lastTs = 0;
+      let feedbackTimeout = null;
+      let hoverCell = null;
+
+      let plants = [];
+      let peas = [];
+      let zombies = [];
+      let sunOrbs = [];
+      let mowers = [];
+
+      function showStageNotice(msg) {
+        stageFeedback.textContent = msg;
+        stageFeedback.classList.remove('hidden');
+        if (feedbackTimeout) clearTimeout(feedbackTimeout);
+        feedbackTimeout = setTimeout(() => {
+          stageFeedback.classList.add('hidden');
+        }, 2400);
+      }
+
+      // Synthesized Web Audio Sound Effects (with mute toggle)
+      const SoundFX = (() => {
+        let ctx = null;
+        let muted = false;
+
+        function ensureCtx() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+        }
+
+        function playTone(freq, duration, type, vol, delay = 0, slideTo = null) {
+          if (muted) return;
+          try {
+            ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(45, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {}
+        }
+
+        return {
+          isMuted: () => muted,
+          toggleMute: () => {
+            muted = !muted;
+            if (!muted) playTone(520, 0.08, 'triangle', 0.1);
+            return muted;
+          },
+          sunCollect: () => {
+            playTone(659.25, 0.08, 'triangle', 0.12, 0);
+            playTone(987.77, 0.12, 'sine', 0.12, 0.06);
+          },
+          plantPlace: () => playTone(360, 0.09, 'triangle', 0.12, 0, 620),
+          shovel: () => playTone(260, 0.09, 'sawtooth', 0.08, 0, 150),
+          peaShoot: (frost = false) =>
+            playTone(frost ? 760 : 620, 0.055, frost ? 'sine' : 'triangle', 0.055, 0, frost ? 580 : 440),
+          zombieHit: () => playTone(210, 0.05, 'square', 0.045, 0, 130),
+          zombieDefeated: () => {
+            playTone(300, 0.08, 'sawtooth', 0.08, 0, 140);
+            playTone(460, 0.09, 'triangle', 0.08, 0.06);
+          },
+          boom: () => {
+            playTone(150, 0.22, 'sawtooth', 0.15, 0, 48);
+            playTone(95, 0.25, 'square', 0.12, 0.04, 40);
+          },
+          mower: () => playTone(160, 0.2, 'sawtooth', 0.1, 0, 290),
+          chomp: () => playTone(150, 0.06, 'sawtooth', 0.055, 0, 110),
+          win: () => {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              playTone(f, 0.15, 'triangle', 0.13, idx * 0.1);
+            });
+          },
+          lose: () => {
+            [330, 293.66, 261.63, 196].forEach((f, idx) => {
+              playTone(f, 0.16, 'sawtooth', 0.1, idx * 0.12);
+            });
+          }
+        };
+      })();
+
+      function syncSunAndWaveUI() {
+        sunCounterText.textContent = String(sunPoints);
+        sidebarSunText.textContent = String(sunPoints);
+        dockSunText.textContent = String(sunPoints);
+
+        const elapsed = 55 - timerValue;
+        const waveNum = elapsed < 14 ? 1 : elapsed < 28 ? 2 : elapsed < 42 ? 3 : 4;
+        waveCounterText.textContent = `${waveNum}/4`;
+      }
+
+      function createMowers() {
+        const sidebarWidth = leftSidebar.offsetWidth || 64;
+        return Array.from({ length: ROWS }, (_, row) => ({
+          row,
+          x: sidebarWidth + 14,
+          active: false,
+          used: false
+        }));
+      }
+
+      function createInitialZombies() {
+        const w = stageViewport.clientWidth || 720;
+        const h = stageViewport.clientHeight || 420;
+        const rowH = h / ROWS;
+
+        return [
+          {
+            id: 1,
+            type: 'basic',
+            hat: null,
+            row: 1,
+            x: w * 0.84,
+            y: rowH * 1.5,
+            baseSpeed: 22,
+            hp: 105,
+            chillTimer: 0,
+            blocked: false,
+            hitFlash: 0,
+            stepPhase: 0.4,
+            chompTimer: 0.3
+          },
+          {
+            id: 2,
+            type: 'basic',
+            hat: null,
+            row: 3,
+            x: w * 0.72,
+            y: rowH * 3.5,
+            baseSpeed: 20,
+            hp: 105,
+            chillTimer: 0,
+            blocked: false,
+            hitFlash: 0,
+            stepPhase: 1.8,
+            chompTimer: 0.5
+          },
+          {
+            id: 3,
+            type: 'conehead',
+            hat: 'cone',
+            row: 4,
+            x: w * 0.91,
+            y: rowH * 4.5,
+            baseSpeed: 20,
+            hp: 240,
+            chillTimer: 0,
+            blocked: false,
+            hitFlash: 0,
+            stepPhase: 3.1,
+            chompTimer: 0.2
+          }
+        ];
+      }
+
+      function spawnSunOrb(x, y, targetY, fromPlant = false) {
+        sunOrbs.push({
+          id: Date.now() + Math.random(),
+          x,
+          y,
+          targetY,
+          vx: fromPlant ? (Math.random() - 0.5) * 28 : 0,
+          vy: fromPlant ? -55 : 34,
+          fromPlant,
+          life: 11,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function buildSeedPacketsUI() {
+        seedPacketRow.innerHTML = '';
+
+        SEED_ORDER.forEach((id) => {
+          const def = PLANT_DEFS[id];
+          const cd = cooldowns[id] || 0;
+          const canAfford = sunPoints >= def.cost;
+          const isSelected = selectedTool === id;
+          const disabled = cd > 0 || !canAfford;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.tool = id;
+          btn.className = `clone-draggable pop-btn relative overflow-hidden rounded-xl border-2 px-2.5 py-2 flex items-center gap-2 text-left transition ${
+            isSelected
+              ? 'bg-emerald-100 border-[#6d1f68] ring-2 ring-[#6d1f68]/40'
+              : disabled
+              ? 'bg-slate-100 border-slate-300 opacity-65'
+              : 'bg-white border-emerald-400 hover:border-emerald-600'
+          }`;
+
+          btn.innerHTML = `
+            <span class="text-2xl leading-none shrink-0">${def.icon}</span>
+            <div class="min-w-0 flex-1 leading-tight">
+              <div class="font-display font-bold text-xs sm:text-sm text-[#141b33] truncate">${def.name}</div>
+              <div class="text-[11px] font-extrabold ${canAfford ? 'text-amber-700' : 'text-rose-600'}">
+                ☀️ ${def.cost} ${cd > 0 ? `• ${cd.toFixed(1)}s` : ''}
+              </div>
+            </div>
+          `;
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (outcomeReached || cd > 0 || !canAfford) return;
+            e.preventDefault();
+            selectedTool = id;
+            buildSeedPacketsUI();
+            beginPointerToolDrag(e, id);
+          });
+
+          btn.addEventListener('click', () => {
+            if (outcomeReached) return;
+            if (cd > 0) {
+              showStageNotice(`${def.name} is recharging (${cd.toFixed(1)}s).`);
+              return;
+            }
+            if (!canAfford) {
+              showStageNotice(`Need ${def.cost} Sun for ${def.name}! Tap ☀️ orbs.`);
+              return;
+            }
+            selectedTool = selectedTool === id ? null : id;
+            buildSeedPacketsUI();
+            if (selectedTool) {
+              showStageNotice(`Selected ${def.name} (☀️ ${def.cost}). Click or drag onto a lawn tile!`);
+            }
+          });
+
+          seedPacketRow.appendChild(btn);
+        });
+
+        // Shovel Packet
+        const shovelSelected = selectedTool === 'shovel';
+        const shovelBtn = document.createElement('button');
+        shovelBtn.type = 'button';
+        shovelBtn.dataset.tool = 'shovel';
+        shovelBtn.className = `pop-btn rounded-xl border-2 px-2.5 py-2 flex items-center gap-2 text-left transition ${
+          shovelSelected
+            ? 'bg-rose-100 border-rose-600 ring-2 ring-rose-500/40'
+            : 'bg-white border-rose-300 hover:border-rose-500'
+        }`;
+        shovelBtn.innerHTML = `
+          <span class="text-2xl leading-none shrink-0">🧹</span>
+          <div class="min-w-0 flex-1 leading-tight">
+            <div class="font-display font-bold text-xs sm:text-sm text-rose-950 truncate">Shovel</div>
+            <div class="text-[11px] font-extrabold text-rose-700">Dig up plant</div>
+          </div>
+        `;
+        shovelBtn.addEventListener('click', () => {
+          if (outcomeReached) return;
+          selectedTool = selectedTool === 'shovel' ? null : 'shovel';
+          buildSeedPacketsUI();
+          showStageNotice(selectedTool === 'shovel' ? 'Shovel active: click a plant to dig it up.' : 'Shovel put away.');
+        });
+        seedPacketRow.appendChild(shovelBtn);
+      }
+
+      function resetStage() {
+        timerValue = 55;
+        timerAccum = 0;
+        skySunTimer = 4.2;
+        waveSpawnTimer = 3.5;
+        sunPoints = 100;
+        selectedTool = 'peashooter';
+        for (const k of Object.keys(cooldowns)) cooldowns[k] = 0;
+        totalPlantsPlaced = 0;
+        zombiesDefeated = 0;
+        outcomeReached = false;
+        paused = false;
+        stopped = false;
+        scPauseGlyph.textContent = '❚❚';
+        stageOutcomeOverlay.classList.add('hidden');
+        stageTimerText.textContent = `time: ${timerValue}`;
+        plants = [];
+        peas = [];
+        sunOrbs = [];
+        mowers = createMowers();
+        zombies = createInitialZombies();
+
+        // Spawn a welcome sky sun right away so players can test sun collection immediately
+        const w = stageViewport.clientWidth || 720;
+        const h = stageViewport.clientHeight || 420;
+        spawnSunOrb(w * 0.45, 16, h * 0.42, false);
+
+        syncSunAndWaveUI();
+        buildSeedPacketsUI();
+        showStageNotice('Yard reset! Collect Sun orbs and plant defenders to block zombies.');
+      }
+
+      function finishGame(isWin, reasonText) {
+        if (outcomeReached) return;
+        outcomeReached = true;
+        paused = true;
+        scPauseGlyph.textContent = '▶';
+        stageOutcomeOverlay.classList.remove('hidden');
+        outcomeClones.textContent = String(totalPlantsPlaced);
+        outcomeDefeated.textContent = String(zombiesDefeated);
+
+        if (isWin) {
+          outcomeEmoji.textContent = '🏆';
+          outcomeTitle.textContent = 'Victory! Lawn Saved!';
+          outcomeDesc.textContent = reasonText || 'Your plants and lawn mowers held the yard until time ran out!';
+          SoundFX.win();
+        } else {
+          outcomeEmoji.textContent = '🧟';
+          outcomeTitle.textContent = 'Zombies Reached Your House!';
+          outcomeDesc.textContent = reasonText || 'Plant Sunflowers early and block lanes with Wall-nuts & Peashooters.';
+          SoundFX.lose();
+        }
+      }
+
+      function getLawnCellFromClientPoint(clientX, clientY) {
+        const rect = stageViewport.getBoundingClientRect();
+        const sidebarWidth = leftSidebar.offsetWidth || 64;
+        const lawnLeft = sidebarWidth;
+        const lawnWidth = Math.max(120, rect.width - lawnLeft);
+        const lawnHeight = Math.max(120, rect.height);
+
+        const localX = clientX - rect.left - lawnLeft;
+        const localY = clientY - rect.top;
+
+        if (localX < 0 || localX >= lawnWidth || localY < 0 || localY >= lawnHeight) {
+          return null;
+        }
+
+        const col = Math.min(COLS - 1, Math.max(0, Math.floor((localX / lawnWidth) * COLS)));
+        const row = Math.min(ROWS - 1, Math.max(0, Math.floor((localY / lawnHeight) * ROWS)));
+        const centerX = lawnLeft + ((col + 0.5) / COLS) * lawnWidth;
+        const centerY = ((row + 0.5) / ROWS) * lawnHeight;
+
+        return { row, col, x: centerX, y: centerY };
+      }
+
+      function applyToolAtCell(cell) {
+        if (!cell || outcomeReached) return;
+        if (stopped) {
+          stopped = false;
+          paused = false;
+          scPauseGlyph.textContent = '❚❚';
+        }
+
+        const existingIdx = plants.findIndex((p) => p.row === cell.row && p.col === cell.col);
+
+        if (selectedTool === 'shovel') {
+          if (existingIdx !== -1) {
+            const removed = plants[existingIdx];
+            plants.splice(existingIdx, 1);
+            SoundFX.shovel();
+            showStageNotice(`Dug up ${PLANT_DEFS[removed.type].name}.`);
+          } else {
+            showStageNotice('No plant on that tile to dig up.');
+          }
+          return;
+        }
+
+        const plantId = selectedTool;
+        if (!plantId || !PLANT_DEFS[plantId]) {
+          showStageNotice('Pick a seed packet below or drag the Peashooter from the left lane!');
+          return;
+        }
+
+        if (existingIdx !== -1) {
+          showStageNotice('That tile already has a plant! Use the Shovel to clear it first.');
+          return;
+        }
+
+        const def = PLANT_DEFS[plantId];
+        if ((cooldowns[plantId] || 0) > 0) {
+          showStageNotice(`${def.name} is still recharging!`);
+          return;
+        }
+        if (sunPoints < def.cost) {
+          showStageNotice(`Not enough Sun! Need ☀️ ${def.cost} for ${def.name}.`);
+          return;
+        }
+
+        sunPoints -= def.cost;
+        cooldowns[plantId] = def.cooldown;
+        totalPlantsPlaced++;
+
+        plants.push({
+          id: Date.now() + Math.random(),
+          type: plantId,
+          row: cell.row,
+          col: cell.col,
+          x: cell.x,
+          y: cell.y,
+          hp: def.hp,
+          maxHp: def.hp,
+          actionTimer: plantId === 'sunflower' ? 5.5 : 0.7,
+          fuseTimer: plantId === 'cherrybomb' ? 0.95 : 0,
+          blocking: false
+        });
+
+        SoundFX.plantPlace();
+        syncSunAndWaveUI();
+        buildSeedPacketsUI();
+        showStageNotice(`${def.name} planted in Row ${cell.row + 1}, Col ${cell.col + 1}!`);
+      }
+
+      function tryCollectSunAtClientPoint(clientX, clientY) {
+        const rect = stageViewport.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+
+        for (let i = sunOrbs.length - 1; i >= 0; i--) {
+          const orb = sunOrbs[i];
+          if (Math.hypot(orb.x - px, orb.y - py) <= 28) {
+            sunOrbs.splice(i, 1);
+            sunPoints += SUN_ORB_VALUE;
+            SoundFX.sunCollect();
+            syncSunAndWaveUI();
+            buildSeedPacketsUI();
+            showStageNotice(`Collected +${SUN_ORB_VALUE} Sun! (Total: ${sunPoints})`);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Pointer drag-and-drop for seed packets and left-lane Peashooter
+      let isPointerDraggingTool = false;
+      let activeDragTool = null;
+      let dragMovedDist = 0;
+      let dragStartX = 0;
+      let dragStartY = 0;
+
+      function beginPointerToolDrag(e, toolId) {
+        if (outcomeReached || !toolId || toolId === 'shovel') return;
+        const def = PLANT_DEFS[toolId];
+        if (!def || (cooldowns[toolId] || 0) > 0 || sunPoints < def.cost) return;
+
+        isPointerDraggingTool = true;
+        activeDragTool = toolId;
+        dragMovedDist = 0;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragGhostIcon.textContent = def.icon;
+        dragGhost.style.left = `${e.clientX}px`;
+        dragGhost.style.top = `${e.clientY}px`;
+        dragGhost.classList.remove('hidden');
+      }
+
+      if (lanePeashooterDrag) {
+        lanePeashooterDrag.addEventListener('pointerdown', (e) => {
+          if (outcomeReached) return;
+          e.preventDefault();
+          selectedTool = 'peashooter';
+          buildSeedPacketsUI();
+          beginPointerToolDrag(e, 'peashooter');
+        });
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        const cell = getLawnCellFromClientPoint(e.clientX, e.clientY);
+        hoverCell = cell;
+
+        if (isPointerDraggingTool) {
+          dragMovedDist = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
+          dragGhost.style.left = `${e.clientX}px`;
+          dragGhost.style.top = `${e.clientY}px`;
+        }
+
+        if ((isPointerDraggingTool || selectedTool) && cell) {
+          dropTargetHighlight.style.left = `${cell.x}px`;
+          dropTargetHighlight.style.top = `${cell.y}px`;
+          dropTargetHighlight.classList.remove('hidden');
+        } else {
+          dropTargetHighlight.classList.add('hidden');
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isPointerDraggingTool) return;
+        const toolToPlace = activeDragTool;
+        const moved = dragMovedDist;
+        isPointerDraggingTool = false;
+        activeDragTool = null;
+        dragGhost.classList.add('hidden');
+        dropTargetHighlight.classList.add('hidden');
+
+        if (moved > 6) {
+          selectedTool = toolToPlace;
+          const cell = getLawnCellFromClientPoint(e.clientX, e.clientY);
+          if (cell) {
+            applyToolAtCell(cell);
+          } else {
+            showStageNotice('Drop onto a green lawn tile to plant!');
+          }
+        }
+      });
+
+      stageViewport.addEventListener('pointerdown', (e) => {
+        if (outcomeReached || isPointerDraggingTool) return;
+        if (e.target.closest('#stageOutcomeOverlay')) return;
+
+        // Collect sun orb first if clicked
+        if (tryCollectSunAtClientPoint(e.clientX, e.clientY)) {
+          return;
+        }
+
+        const cell = getLawnCellFromClientPoint(e.clientX, e.clientY);
+        if (cell) {
+          applyToolAtCell(cell);
+        }
+      });
+
+      // Scoolcode top bar controls
+      scPauseBtn.addEventListener('click', () => {
+        if (outcomeReached) return;
+        if (stopped) {
+          stopped = false;
+          paused = false;
+        } else {
+          paused = !paused;
+        }
+        scPauseGlyph.textContent = paused ? '▶' : '❚❚';
+        showStageNotice(paused ? 'Stage paused.' : 'Stage running.');
+      });
+
+      function setSpeedValue(val) {
+        const clamped = Math.max(0.5, Math.min(2, val));
+        speedMult = clamped;
+        scSpeedSlider.value = String(clamped);
+        showStageNotice(`Stage speed: ${speedMult.toFixed(2).replace(/\.00$/, '')}×`);
+      }
+
+      scSnailBtn.addEventListener('click', () => setSpeedValue(0.5));
+      scRabbitBtn.addEventListener('click', () => setSpeedValue(2));
+      scSpeedSlider.addEventListener('input', (e) => {
+        setSpeedValue(parseFloat(e.target.value) || 1);
+      });
+
+      scMuteBtn.addEventListener('click', () => {
+        const isMuted = SoundFX.toggleMute();
+        scMuteGlyph.textContent = isMuted ? '🔇' : '🔊';
+        showStageNotice(isMuted ? 'Sound effects muted.' : 'Sound effects enabled.');
+      });
+
+      scRestartBtn.addEventListener('click', resetStage);
+      demoResetBtn.addEventListener('click', resetStage);
+      outcomeReplayBtn.addEventListener('click', resetStage);
+
+      scStopBtn.addEventListener('click', () => {
+        if (outcomeReached) return;
+        stopped = true;
+        paused = true;
+        scPauseGlyph.textContent = '▶';
+        showStageNotice('Stage stopped. Click Play/Pause or Reset to continue.');
+      });
+
+      scCloseBtn.addEventListener('click', () => {
+        laneGuidesOverlay.classList.add('hidden');
+        resetStage();
+      });
+
+      scTargetBtn.addEventListener('click', () => {
+        laneGuidesOverlay.classList.toggle('hidden');
+        showStageNotice(
+          laneGuidesOverlay.classList.contains('hidden')
+            ? 'Lane guides hidden.'
+            : 'Lane guides shown for row alignment.'
+        );
+      });
+
+      scLayoutBtn.addEventListener('click', () => {
+        stageViewport.classList.toggle('h-[380px]');
+        stageViewport.classList.toggle('h-[490px]');
+        showStageNotice('Toggled stage height layout.');
+      });
+
+      scSnapBtn.addEventListener('click', () => {
+        showStageNotice(`Snapshot: ☀️ ${sunPoints}, ${plants.length} plants, ${zombies.length} zombies, time: ${timerValue}`);
+      });
+
+      function triggerCherryBombBlast(bombPlant) {
+        SoundFX.boom();
+        const blastRadiusX = (stageViewport.clientWidth || 720) * 0.16;
+        const blastRadiusY = (stageViewport.clientHeight || 420) * 0.28;
+
+        for (let j = zombies.length - 1; j >= 0; j--) {
+          const z = zombies[j];
+          if (Math.abs(z.x - bombPlant.x) <= blastRadiusX && Math.abs(z.y - bombPlant.y) <= blastRadiusY) {
+            z.hp -= 350;
+            z.hitFlash = 0.2;
+            if (z.hp <= 0) {
+              zombiesDefeated++;
+              zombies.splice(j, 1);
+            }
+          }
+        }
+        showStageNotice('🍒 BOOM! Cherry Bomb blasted nearby zombies!');
+      }
+
+      function renderEntities() {
+        const parts = [];
+
+        // Render per-row Lawn Mowers
+        for (const m of mowers) {
+          if (m.used && !m.active) continue;
+          const rowH = (stageViewport.clientHeight || 420) / ROWS;
+          const my = (m.row + 0.5) * rowH;
+          parts.push(`
+            <div style="left:${m.x}px; top:${my}px; transform:translate(-50%,-50%);" class="absolute flex items-center justify-center">
+              <div class="w-9 h-7 sm:w-10 sm:h-8 rounded-lg bg-rose-500 border-2 border-slate-900 shadow-md flex items-center justify-center text-sm sm:text-base">
+                🚜
+              </div>
+            </div>
+          `);
+        }
+
+        // Render placed Plants (Sunflower, Peashooter, Wall-nut, Snow Pea, Cherry Bomb)
+        for (const p of plants) {
+          const def = PLANT_DEFS[p.type];
+          const hpPct = Math.max(0, Math.min(100, Math.round((p.hp / p.maxHp) * 100)));
+          const ringColor =
+            p.type === 'snowpea'
+              ? 'bg-sky-300/35 border-sky-200'
+              : p.type === 'cherrybomb'
+              ? 'bg-rose-400/40 border-rose-200'
+              : p.type === 'sunflower'
+              ? 'bg-amber-300/35 border-amber-200'
+              : 'bg-emerald-400/35 border-emerald-200';
+
+          parts.push(`
+            <div style="left:${p.x}px; top:${p.y}px; transform:translate(-50%,-50%);" class="absolute flex flex-col items-center">
+              <div class="w-10 h-11 sm:w-12 sm:h-13 rounded-full ${ringColor} border-2 flex items-center justify-center shadow-md">
+                <span class="text-2xl sm:text-3xl drop-shadow">${def.icon}</span>
+              </div>
+              ${
+                p.type !== 'cherrybomb'
+                  ? `<div class="w-9 h-1.5 bg-black/35 rounded-full overflow-hidden mt-0.5">
+                      <div class="h-full bg-lime-300" style="width:${hpPct}%"></div>
+                    </div>`
+                  : `<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1 rounded mt-0.5">${Math.max(0.1, p.fuseTimer).toFixed(1)}s</span>`
+              }
+            </div>
+          `);
+        }
+
+        // Render fired Peas & Frost Peas
+        for (const p of peas) {
+          const peaStyle = p.frost
+            ? 'bg-sky-300 border-sky-800 shadow-[0_0_6px_rgba(125,211,252,0.9)]'
+            : 'bg-[#84cc16] border-[#1e460b]';
+          parts.push(`
+            <div style="left:${p.x}px; top:${p.y}px; transform:translate(-50%,-50%);" class="absolute w-3.5 h-3.5 rounded-full border-2 ${peaStyle} shadow"></div>
+          `);
+        }
+
+        // Render Zombies (Basic, Conehead, Buckethead, Flag Zombie)
+        for (const z of zombies) {
+          const bob = Math.sin(z.stepPhase) * 2.5;
+          const flashClass = z.hitFlash > 0 ? 'brightness-150' : '';
+          const chillBadge =
+            z.chillTimer > 0
+              ? '<span class="text-[9px] font-extrabold bg-sky-500 text-white px-1 rounded mb-0.5">❄️ SLOW</span>'
+              : '';
+          const hatSvg =
+            z.hat === 'cone'
+              ? '<polygon points="24,14 58,14 41,-12" fill="#f97316" stroke="#7c2d12" stroke-width="2.2" />'
+              : z.hat === 'bucket'
+              ? '<rect x="23" y="-8" width="36" height="22" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="2.2" />'
+              : z.hat === 'flag'
+              ? '<line x1="62" y1="52" x2="62" y2="-10" stroke="#dc2626" stroke-width="3" /><polygon points="62,-10 82,-3 62,4" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5" />'
+              : '';
+
+          parts.push(`
+            <div style="left:${z.x}px; top:${z.y + bob}px; transform:translate(-50%,-50%);" class="absolute flex flex-col items-center ${flashClass}">
+              ${chillBadge}
+              <svg class="w-12 h-16 sm:w-14 sm:h-20 drop-shadow-[0_4px_5px_rgba(0,0,0,0.4)]" viewBox="0 0 88 116" fill="none">
+                <ellipse cx="42" cy="110" rx="20" ry="4.5" fill="rgba(0,0,0,0.3)" />
+                <rect x="27" y="76" width="10" height="26" rx="3" fill="#2c3e75" stroke="#111827" stroke-width="2" />
+                <rect x="46" y="76" width="10" height="26" rx="3" fill="#2c3e75" stroke="#111827" stroke-width="2" />
+                <ellipse cx="31" cy="104" rx="9" ry="4.5" fill="#4a2c18" stroke="#111827" stroke-width="2" />
+                <ellipse cx="52" cy="104" rx="9" ry="4.5" fill="#4a2c18" stroke="#111827" stroke-width="2" />
+                <rect x="23" y="44" width="38" height="35" rx="6" fill="#7c4d2b" stroke="#111827" stroke-width="2.2" />
+                <polygon points="36,44 48,44 42,64" fill="#f8fafc" />
+                <polygon points="40,46 44,46 46,66 42,72 38,66" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2" />
+                <path d="M24 52L9 60L13 67L26 60Z" fill="#89a87a" stroke="#111827" stroke-width="2" />
+                <rect x="22" y="10" width="40" height="36" rx="14" fill="${z.chillTimer > 0 ? '#7dd3fc' : '#92b382'}" stroke="#111827" stroke-width="2.4" />
+                ${hatSvg}
+                <circle cx="33" cy="24" r="6.5" fill="#fef9c3" stroke="#111827" stroke-width="1.8" />
+                <circle cx="49" cy="24" r="5.5" fill="#fef9c3" stroke="#111827" stroke-width="1.8" />
+                <circle cx="32" cy="24" r="2.2" fill="#111827" />
+                <circle cx="48" cy="24" r="2" fill="#111827" />
+                <rect x="29" y="34" width="20" height="7" rx="3" fill="#3f1d1d" stroke="#111827" stroke-width="1.6" />
+              </svg>
+              ${z.blocked ? '<span class="text-[9px] font-extrabold bg-rose-600 text-white px-1.5 py-0.2 rounded -mt-1">CHOMPING</span>' : ''}
+            </div>
+          `);
+        }
+
+        // Render Collectible Sun Orbs (pointer-events-auto so tapping is effortless)
+        for (const orb of sunOrbs) {
+          const floatY = orb.y + Math.sin(orb.phase) * 3;
+          parts.push(`
+            <button
+              type="button"
+              data-sun-id="${orb.id}"
+              style="left:${orb.x}px; top:${floatY}px;"
+              title="Collect +${SUN_ORB_VALUE} Sun!"
+              class="sun-orb pointer-events-auto cursor-pointer z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-yellow-200 via-amber-300 to-amber-500 border-2 border-amber-700 shadow-[0_0_14px_rgba(250,204,21,0.9)] flex items-center justify-center text-lg sm:text-xl"
+            >
+              ☀️
+            </button>
+          `);
+        }
+
+        entitiesLayer.innerHTML = parts.join('');
+
+        // Attach direct tap listeners to Sun orbs
+        entitiesLayer.querySelectorAll('[data-sun-id]').forEach((orbEl) => {
+          orbEl.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const idNum = Number(orbEl.getAttribute('data-sun-id'));
+            const idx = sunOrbs.findIndex((item) => item.id === idNum);
+            if (idx !== -1) {
+              sunOrbs.splice(idx, 1);
+              sunPoints += SUN_ORB_VALUE;
+              SoundFX.sunCollect();
+              syncSunAndWaveUI();
+              buildSeedPacketsUI();
+              showStageNotice(`Collected +${SUN_ORB_VALUE} Sun! (Total: ${sunPoints})`);
+            }
+          });
+        });
+      }
+
+      function spawnWaveZombie(w, h) {
+        const elapsed = 55 - timerValue;
+        const rowH = h / ROWS;
+        const row = Math.floor(Math.random() * ROWS);
+        const rowY = (row + 0.5) * rowH;
+
+        let chosen = ZOMBIE_DEFS.basic;
+        const roll = Math.random();
+
+        if (elapsed >= 36 && roll < 0.25) {
+          chosen = ZOMBIE_DEFS.flag;
+        } else if (elapsed >= 24 && roll < 0.55) {
+          chosen = ZOMBIE_DEFS.buckethead;
+        } else if (elapsed >= 10 && roll < 0.72) {
+          chosen = ZOMBIE_DEFS.conehead;
+        }
+
+        zombies.push({
+          id: Date.now() + Math.random(),
+          type: chosen.type,
+          hat: chosen.hat,
+          row,
+          x: w - 22,
+          y: rowY,
+          baseSpeed: chosen.speed + Math.random() * 4,
+          hp: chosen.hp,
+          chillTimer: 0,
+          blocked: false,
+          hitFlash: 0,
+          stepPhase: Math.random() * Math.PI * 2,
+          chompTimer: 0.4
+        });
+      }
+
+      function stepSimulation(dt) {
+        if (paused || stopped || outcomeReached) return;
+        const scaledDt = dt * speedMult;
+
+        // Seed cooldowns
+        let cdChanged = false;
+        for (const k of Object.keys(cooldowns)) {
+          if (cooldowns[k] > 0) {
+            cooldowns[k] = Math.max(0, cooldowns[k] - scaledDt);
+            cdChanged = true;
+          }
+        }
+        if (cdChanged) {
+          buildSeedPacketsUI();
+        }
+
+        // Countdown timer from 55 toward 0
+        if (timerValue > 0) {
+          timerAccum += scaledDt;
+          if (timerAccum >= 1) {
+            const dec = Math.floor(timerAccum);
+            timerAccum -= dec;
+            timerValue = Math.max(0, timerValue - dec);
+            stageTimerText.textContent = `time: ${timerValue}`;
+            syncSunAndWaveUI();
+            if (timerValue === 0) {
+              finishGame(true, 'You defended the yard all the way to time: 0!');
+              return;
+            }
+          }
+        }
+
+        const w = stageViewport.clientWidth || 720;
+        const h = stageViewport.clientHeight || 420;
+        const sidebarWidth = leftSidebar.offsetWidth || 64;
+        const rowH = h / ROWS;
+
+        // Sky Sun spawner
+        skySunTimer -= scaledDt;
+        if (skySunTimer <= 0) {
+          skySunTimer = 6.5 + Math.random() * 2.2;
+          const minX = sidebarWidth + 45;
+          const maxX = Math.max(minX + 40, w - 50);
+          const sx = minX + Math.random() * (maxX - minX);
+          const ty = 42 + Math.random() * Math.max(60, h - 84);
+          spawnSunOrb(sx, 16, ty, false);
+        }
+
+        // Wave zombie spawner
+        waveSpawnTimer -= scaledDt;
+        if (waveSpawnTimer <= 0 && timerValue > 2) {
+          const elapsed = 55 - timerValue;
+          waveSpawnTimer = elapsed > 34 ? 2.4 : elapsed > 16 ? 3.2 : 4.2;
+          spawnWaveZombie(w, h);
+        }
+
+        // Update Sun Orbs
+        for (let i = sunOrbs.length - 1; i >= 0; i--) {
+          const orb = sunOrbs[i];
+          orb.phase += scaledDt * 4.5;
+          orb.life -= scaledDt;
+          if (orb.life <= 0) {
+            sunOrbs.splice(i, 1);
+            continue;
+          }
+          if (orb.fromPlant) {
+            orb.x += orb.vx * scaledDt;
+            orb.vy += 150 * scaledDt;
+            orb.y += orb.vy * scaledDt;
+            if (orb.y >= orb.targetY) {
+              orb.y = orb.targetY;
+              orb.vx = 0;
+              orb.vy = 0;
+            }
+          } else if (orb.y < orb.targetY) {
+            orb.y = Math.min(orb.targetY, orb.y + orb.vy * scaledDt);
+          }
+        }
+
+        // Update Lawn Mowers
+        for (const m of mowers) {
+          if (m.active && !m.used) {
+            m.x += 340 * scaledDt;
+            const my = (m.row + 0.5) * rowH;
+            for (let j = zombies.length - 1; j >= 0; j--) {
+              const z = zombies[j];
+              if (Math.abs(z.y - my) < rowH * 0.45 && Math.abs(z.x - m.x) < 38) {
+                zombiesDefeated++;
+                zombies.splice(j, 1);
+                SoundFX.zombieDefeated();
+              }
+            }
+            if (m.x > w + 40) {
+              m.active = false;
+              m.used = true;
+            }
+          }
+        }
+
+        // Update Plants
+        for (let i = plants.length - 1; i >= 0; i--) {
+          const p = plants[i];
+          p.blocking = false;
+
+          if (p.type === 'cherrybomb') {
+            p.fuseTimer -= scaledDt;
+            if (p.fuseTimer <= 0) {
+              plants.splice(i, 1);
+              triggerCherryBombBlast(p);
+            }
+            continue;
+          }
+
+          for (const z of zombies) {
+            if (Math.abs(z.y - p.y) < rowH * 0.42 && Math.abs(z.x - p.x) < 38) {
+              p.blocking = true;
+              p.hp -= 24 * scaledDt;
+            }
+          }
+
+          if (p.hp <= 0) {
+            plants.splice(i, 1);
+            showStageNotice('A plant was eaten! Plant another or use a Wall-nut to block.');
+            continue;
+          }
+
+          if (p.type === 'sunflower') {
+            p.actionTimer -= scaledDt;
+            if (p.actionTimer <= 0) {
+              p.actionTimer = 7.8;
+              spawnSunOrb(p.x, p.y - 10, Math.min(h - 24, p.y + 18), true);
+            }
+          } else if (p.type === 'peashooter' || p.type === 'snowpea') {
+            p.actionTimer -= scaledDt;
+            const anyZombieAhead = zombies.some((z) => z.x > p.x && Math.abs(z.y - p.y) < rowH * 0.45);
+            if (anyZombieAhead && p.actionTimer <= 0) {
+              p.actionTimer = p.type === 'snowpea' ? 1.35 : 1.15;
+              peas.push({
+                x: p.x + 20,
+                y: p.y - 4,
+                speed: 265,
+                frost: p.type === 'snowpea'
+              });
+              SoundFX.peaShoot(p.type === 'snowpea');
+            }
+          }
+        }
+
+        // Update Peas
+        for (let i = peas.length - 1; i >= 0; i--) {
+          const pea = peas[i];
+          pea.x += pea.speed * scaledDt;
+          if (pea.x > w + 20) {
+            peas.splice(i, 1);
+            continue;
+          }
+
+          for (let j = zombies.length - 1; j >= 0; j--) {
+            const z = zombies[j];
+            if (Math.abs(z.x - pea.x) < 24 && Math.abs(z.y - pea.y) < rowH * 0.42) {
+              z.hp -= pea.frost ? 26 : 34;
+              z.hitFlash = 0.12;
+              if (pea.frost) {
+                z.chillTimer = 3.2;
+              }
+              z.x = Math.min(w - 18, z.x + 5);
+              peas.splice(i, 1);
+              SoundFX.zombieHit();
+              if (z.hp <= 0) {
+                zombiesDefeated++;
+                SoundFX.zombieDefeated();
+                zombies.splice(j, 1);
+              }
+              break;
+            }
+          }
+        }
+
+        // Update Zombies
+        for (const z of zombies) {
+          if (z.chillTimer > 0) {
+            z.chillTimer = Math.max(0, z.chillTimer - scaledDt);
+          }
+          const slowMult = z.chillTimer > 0 ? 0.5 : 1.0;
+          z.stepPhase += scaledDt * (z.type === 'flag' ? 10 : 7.5) * slowMult;
+          if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - scaledDt);
+
+          const blocker = plants.find(
+            (p) => p.type !== 'cherrybomb' && Math.abs(z.y - p.y) < rowH * 0.42 && z.x > p.x && z.x - p.x < 40
+          );
+
+          if (blocker) {
+            z.blocked = true;
+            z.chompTimer -= scaledDt;
+            if (z.chompTimer <= 0) {
+              z.chompTimer = 0.72;
+              SoundFX.chomp();
+            }
+          } else {
+            z.blocked = false;
+            z.x -= z.baseSpeed * slowMult * scaledDt;
+            if (z.x < sidebarWidth + 18) {
+              const mower = mowers[z.row];
+              if (mower && !mower.used && !mower.active) {
+                mower.active = true;
+                SoundFX.mower();
+                showStageNotice(`🚜 Lawn Mower launched in Row ${z.row + 1}!`);
+              } else if (!mower || mower.used) {
+                finishGame(false, 'A zombie broke past your defense into the left lane!');
+                return;
+              }
+            }
+          }
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        stepSimulation(dt);
+        renderEntities();
+        requestAnimationFrame(loop);
+      }
+
+      // Build subtle 5x9 grid lines inside lawn overlay
+      lawnGridOverlay.innerHTML = Array.from({ length: ROWS * COLS }, () => {
+        return `<div class="border border-white/10"></div>`;
+      }).join('');
+
+      mowers = createMowers();
+      zombies = createInitialZombies();
+      syncSunAndWaveUI();
+      buildSeedPacketsUI();
+      renderEntities();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
